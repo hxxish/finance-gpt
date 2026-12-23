@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, CalendarDays, ChevronDown,
   CircleHelp, CreditCard, LayoutDashboard, Menu, Plus, Settings2, ShieldCheck,
@@ -15,7 +15,7 @@ const accounts: Account[] = [
   { id: "mib-two", name: "MIB · Savings", type: "bank", openingBalance: 0, confidence: "unknown" },
   { id: "cash", name: "Cash in hand", type: "cash", openingBalance: 0, confidence: "unknown" }
 ];
-const transactions: Transaction[] = [];
+
 const reserves: Reserve[] = [
   { id: "rent", name: "Apartment rent", target: 10000, funded: 0, priority: "essential" },
   { id: "pickup", name: "Pickup instalment", target: 10000, funded: 0, priority: "essential" },
@@ -112,7 +112,31 @@ function App() {
             <div className="eyebrow"><span className="live-dot" /> YOUR FINANCIAL WORKSPACE</div>
             <h1>{view}</h1>
             <p className="secondary-intro">{view === "Activity" ? "Keep track of money moving in and out, including trip earnings that are still waiting to be paid." : view === "Accounts" ? "See your bank accounts and cash together without mixing transfers up with income or spending." : "Plan around your real payment cycle, essential commitments, debt and savings goals."}</p>
-            <div className="empty-state panel"><div className="empty-icon">{view === "Activity" ? <ArrowLeftRight /> : view === "Accounts" ? <Wallet /> : <CalendarDays />}</div><h3>{view === "Accounts" ? "Your accounts are ready to set up" : view === "Activity" ? "Your activity starts here" : "Your plan is ready to shape"}</h3><p>{view === "Accounts" ? "Four account spaces are prepared. Enter each actual balance when you have it." : view === "Activity" ? "No transactions have been added. Nothing has been invented or imported." : "Your known monthly estimates are listed separately from confirmed payments and balances."}</p><button className="primary-button" onClick={() => setView(view === "Accounts" ? "Overview" : "Overview")}>Back to overview <ArrowUpRight size={15} /></button></div>
+            {view === "Activity" ? (
+              <div className="panel entry-panel">
+                <div className="panel-heading"><div className="panel-icon mint"><Plus size={18} /></div><div><h3>Record money movement</h3><p>Income can be marked pending until the payment arrives.</p></div></div>
+                <form className="entry-form" onSubmit={(event) => {
+                  event.preventDefault();
+                  const amount = Number(entryAmount);
+                  if (!Number.isFinite(amount) || amount <= 0) { setEntryError("Enter an amount greater than zero."); return; }
+                  const next: Transaction = { id: crypto.randomUUID(), kind: entryKind, amount, date: entryDate, accountId: entryAccount, category: entryCategory, ...(entryKind === "income" ? { status: entryStatus } : {}) };
+                  setEntries((current) => [next, ...current]);
+                  setEntryAmount(""); setEntryError("");
+                }}>
+                  <div className="entry-toggle"><button type="button" className={entryKind === "income" ? "selected" : ""} onClick={() => { setEntryKind("income"); setEntryCategory("Trip income"); }}>Money in</button><button type="button" className={entryKind === "expense" ? "selected" : ""} onClick={() => { setEntryKind("expense"); setEntryCategory("Personal spending"); }}>Money out</button></div>
+                  <label>Amount (MVR)<input inputMode="decimal" type="number" min="0.01" step="0.01" placeholder="0.00" value={entryAmount} onChange={(e) => setEntryAmount(e.target.value)} required /></label>
+                  <div className="entry-two">
+                    <label>Account<select value={entryAccount} onChange={(e) => setEntryAccount(e.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
+                    <label>Date<input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} required /></label>
+                  </div>
+                  <label>Category<input value={entryCategory} onChange={(e) => setEntryCategory(e.target.value)} required /></label>
+                  {entryKind === "income" && <label>Payment status<select value={entryStatus} onChange={(e) => setEntryStatus(e.target.value as "pending" | "received")}><option value="received">Received</option><option value="pending">Earned · waiting for payment</option></select></label>}
+                  {entryError && <p className="form-error">{entryError}</p>}
+                  <button className="primary-button" type="submit"><Plus size={16} /> Save entry</button>
+                </form>
+                <div className="entry-history"><h3>Recent activity <span>{entries.length}</span></h3>{entries.length === 0 ? <p className="no-entries">No entries yet. Your records will appear here.</p> : entries.map((entry) => <div className="entry-row" key={entry.id}><div className={`entry-type ${entry.kind}`}>{entry.kind === "income" ? <ArrowDownLeft size={16} /> : <ArrowUpRight size={16} />}</div><div className="entry-description"><strong>{entry.category || (entry.kind === "income" ? "Income" : "Expense")}</strong><span>{entry.date} · {accounts.find((account) => account.id === entry.accountId)?.name ?? "Account"}{entry.status === "pending" ? " · Pending" : ""}</span></div><strong className={entry.kind === "income" ? "positive" : "negative"}>{entry.kind === "income" ? "+" : "−"}{formatMvr(entry.amount)}</strong></div>)}</div>
+              </div>
+            ) : <div className="empty-state panel"><div className="empty-icon">{view === "Accounts" ? <Wallet /> : <CalendarDays />}</div><h3>{view === "Accounts" ? "Your accounts are ready to set up" : "Your plan is ready to shape"}</h3><p>{view === "Accounts" ? "Four account spaces are prepared. Enter each actual balance when you have it." : "Your known monthly estimates are listed separately from confirmed payments and balances."}</p><button className="primary-button" onClick={() => setView("Overview")}>Back to overview <ArrowUpRight size={15} /></button></div>}
           </div>
         )}
         <footer><span>Made for real life, not perfect spreadsheets.</span><span>Private workspace <span className="footer-dot">·</span> Maldives</span></footer>
