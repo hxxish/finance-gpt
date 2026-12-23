@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import {
   ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, CalendarDays, ChevronDown,
   CircleHelp, CreditCard, LayoutDashboard, Menu, Plus, Settings2, ShieldCheck,
@@ -70,7 +70,7 @@ function App() {
           {navItems.map(({ label, icon: Icon }) => (
             <button key={label} className={`nav-item ${view === label ? "active" : ""}`} onClick={() => { setView(label); setMenuOpen(false); }}>
               <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
-              {label === "Activity" && <span className="nav-count">0</span>}
+              {label === "Activity" && <span className="nav-count">{entries.length}</span>}
             </button>
           ))}
         </nav>
@@ -133,7 +133,9 @@ function App() {
             <div className="eyebrow"><span className="live-dot" /> YOUR FINANCIAL WORKSPACE</div>
             <h1>{view}</h1>
             <p className="secondary-intro">{view === "Activity" ? "Keep track of money moving in and out, including trip earnings that are still waiting to be paid." : view === "Accounts" ? "See your bank accounts and cash together without mixing transfers up with income or spending." : "Plan around your real payment cycle, essential commitments, debt and savings goals."}</p>
-            {view === "Accounts" ? (\n              <div className="panel entry-panel account-panel"><div className="panel-heading"><div className="panel-icon purple"><Wallet size={18} /></div><div><h3>Account balances</h3><p>Enter the current amount in each account. Leave unknown balances at zero.</p></div></div><div className="account-edit-list">{accountList.map((account) => <label className="account-edit-row" key={account.id}><span><strong>{account.name}</strong><small>{account.type === "cash" ? "Cash balance" : "Bank balance"}</small></span><input aria-label={account.name + " balance"} type="number" min="0" step="0.01" value={account.openingBalance} onChange={(e) => { const value = Number(e.target.value); setAccountList((current) => current.map((item) => item.id === account.id ? { ...item, openingBalance: Number.isFinite(value) ? value : 0, confidence: "confirmed" } : item)); }} /></label>)}</div><p className="account-hint">These are starting balances, not income. You can correct them any time.</p><button className="primary-button" onClick={() => setView("Overview")}>Save balances <ArrowUpRight size={15} /></button></div>\n            ) : view === "Activity" ? (
+            {view === "Accounts" ? (
+              <div className="panel entry-panel account-panel"><div className="panel-heading"><div className="panel-icon purple"><Wallet size={18} /></div><div><h3>Account balances</h3><p>Enter the current amount in each account. Leave unknown balances at zero.</p></div></div><div className="account-edit-list">{accountList.map((account) => <label className="account-edit-row" key={account.id}><span><strong>{account.name}</strong><small>{account.type === "cash" ? "Cash balance" : "Bank balance"}</small></span><input aria-label={account.name + " balance"} type="number" min="0" step="0.01" value={account.openingBalance} onChange={(e) => { const value = Number(e.target.value); setAccountList((current) => current.map((item) => item.id === account.id ? { ...item, openingBalance: Number.isFinite(value) ? value : 0, confidence: "confirmed" } : item)); }} /></label>)}</div><p className="account-hint">These are starting balances, not income. You can correct them any time.</p><button className="primary-button" onClick={() => setView("Overview")}>Save balances <ArrowUpRight size={15} /></button></div>
+            ) : view === "Activity" ? (
               <div className="panel entry-panel">
                 <div className="panel-heading"><div className="panel-icon mint"><Plus size={18} /></div><div><h3>Record money movement</h3><p>Income can be marked pending until the payment arrives.</p></div></div>
                 <form className="entry-form" onSubmit={(event) => {
@@ -166,7 +168,7 @@ function App() {
   );
 }
 
-function Metric({ icon, label, value, tone, detail }: { icon: React.ReactNode; label: string; value: string; tone: string; detail: string }) {
+function Metric({ icon, label, value, tone, detail }: { icon: ReactNode; label: string; value: string; tone: string; detail: string }) {
   return <div className="metric-card"><div className={`metric-icon ${tone}`}>{icon}</div><div className="metric-label">{label}</div><div className="metric-value">{value}</div><div className="metric-detail">{detail}</div></div>;
 }
 
