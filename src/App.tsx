@@ -34,9 +34,30 @@ const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
 
 function App() {
   const [view, setView] = useState<View>("Overview");
-  const [accountList, setAccountList] = useState<Account[]>(() => {\n    try { return JSON.parse(localStorage.getItem("finance-gpt:accounts") ?? "null") as Account[] | null ?? initialAccounts; }\n    catch { return initialAccounts; }\n  });\n  const [menuOpen, setMenuOpen] = useState(false);
+  const [accountList, setAccountList] = useState<Account[]>(() => {
+    try {
+      const saved = localStorage.getItem("finance-gpt:accounts");
+      return saved ? JSON.parse(saved) as Account[] : initialAccounts;
+    } catch { return initialAccounts; }
+  });
+  const [menuOpen, setMenuOpen] = useState(false);
   const [showBalances, setShowBalances] = useState(true);
-  const snapshot = useMemo(() => calculateSnapshot(accounts, transactions, reserves), []);
+  const [entries, setEntries] = useState<Transaction[]>(() => {
+    try {
+      const saved = localStorage.getItem("finance-gpt:transactions");
+      return saved ? JSON.parse(saved) as Transaction[] : [];
+    } catch { return []; }
+  });
+  const [entryKind, setEntryKind] = useState<"income" | "expense">("income");
+  const [entryAmount, setEntryAmount] = useState("");
+  const [entryAccount, setEntryAccount] = useState("bml");
+  const [entryStatus, setEntryStatus] = useState<"pending" | "received">("received");
+  const [entryCategory, setEntryCategory] = useState("Trip income");
+  const [entryDate, setEntryDate] = useState(new Date().toISOString().slice(0, 10));
+  const [entryError, setEntryError] = useState("");
+  useEffect(() => { localStorage.setItem("finance-gpt:transactions", JSON.stringify(entries)); }, [entries]);
+  useEffect(() => { localStorage.setItem("finance-gpt:accounts", JSON.stringify(accountList)); }, [accountList]);
+  const snapshot = useMemo(() => calculateSnapshot(accountList, entries, reserves), [accountList, entries]);
   const estimatedMonthly = 27720;
   const money = (value: number) => showBalances ? formatMvr(value) : "••••••";
 
