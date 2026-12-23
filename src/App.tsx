@@ -111,6 +111,7 @@ function App() {
               <Metric icon={<ArrowDownLeft size={17} />} label="Received this month" value={money(snapshot.receivedIncome)} tone="green" detail="Only payments received" />
               <Metric icon={<ArrowUpRight size={17} />} label="Spent this month" value={money(snapshot.expenses)} tone="orange" detail="Recorded expenses" />
               <Metric icon={<CalendarDays size={17} />} label="Pending income" value={money(snapshot.pendingIncome)} tone="blue" detail="Not counted as available" />
+              <Metric icon={<ShieldCheck size={17} />} label="Safe to spend" value={money(snapshot.safeToSpend)} tone="green" detail="After estimated reserves" />
             </section>
 
             <div className="section-heading"><div><span className="eyebrow">THE BIG PICTURE</span><h2>Your financial plan</h2></div><button className="text-button" onClick={() => setView("Plan")}>View plan <ArrowUpRight size={15} /></button></div>
