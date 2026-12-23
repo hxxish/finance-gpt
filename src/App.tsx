@@ -53,7 +53,7 @@ function App() {
   const [entryAccount, setEntryAccount] = useState("bml");
   const [entryStatus, setEntryStatus] = useState<"pending" | "received">("received");
   const [entryCategory, setEntryCategory] = useState("Trip income");
-  const [entryDate, setEntryDate] = useState(new Date().toISOString().slice(0, 10));
+  const [entryDate, setEntryDate] = useState(new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10));
   const [entryError, setEntryError] = useState("");
   useEffect(() => { localStorage.setItem("finance-gpt:transactions", JSON.stringify(entries)); }, [entries]);
   useEffect(() => { localStorage.setItem("finance-gpt:accounts", JSON.stringify(accountList)); }, [accountList]);
