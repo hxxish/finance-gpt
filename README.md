@@ -49,3 +49,7 @@ Informal debt estimate: MVR 19,800. Current savings balance and all account bala
 3. Add persistence, authentication, backup/export and sync.
 4. Add reporting, calendar and forecast tools.
 5. Add optional conversational assistant only after core calculations and records are reliable.
+
+## Important prototype limitation
+
+The current build stores account starting balances and transaction entries in this browser's local storage. It does not yet have sign-in, encrypted cloud sync, multi-device backup, or secure recovery. Do not treat this prototype as the protected production finance vault yet. The backend and authentication layer are the next implementation stage.
