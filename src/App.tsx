@@ -9,7 +9,7 @@ import type { Account, Reserve, Transaction } from "./lib/finance";
 
 type View = "Overview" | "Activity" | "Accounts" | "Plan";
 
-const accounts: Account[] = [
+const initialAccounts: Account[] = [
   { id: "bml", name: "Bank of Maldives", type: "bank", openingBalance: 0, confidence: "unknown" },
   { id: "mib-one", name: "MIB · Main", type: "bank", openingBalance: 0, confidence: "unknown" },
   { id: "mib-two", name: "MIB · Savings", type: "bank", openingBalance: 0, confidence: "unknown" },
@@ -34,7 +34,7 @@ const navItems: { label: View; icon: typeof LayoutDashboard }[] = [
 
 function App() {
   const [view, setView] = useState<View>("Overview");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [accountList, setAccountList] = useState<Account[]>(() => {\n    try { return JSON.parse(localStorage.getItem("finance-gpt:accounts") ?? "null") as Account[] | null ?? initialAccounts; }\n    catch { return initialAccounts; }\n  });\n  const [menuOpen, setMenuOpen] = useState(false);
   const [showBalances, setShowBalances] = useState(true);
   const snapshot = useMemo(() => calculateSnapshot(accounts, transactions, reserves), []);
   const estimatedMonthly = 27720;
@@ -112,7 +112,7 @@ function App() {
             <div className="eyebrow"><span className="live-dot" /> YOUR FINANCIAL WORKSPACE</div>
             <h1>{view}</h1>
             <p className="secondary-intro">{view === "Activity" ? "Keep track of money moving in and out, including trip earnings that are still waiting to be paid." : view === "Accounts" ? "See your bank accounts and cash together without mixing transfers up with income or spending." : "Plan around your real payment cycle, essential commitments, debt and savings goals."}</p>
-            {view === "Activity" ? (
+            {view === "Accounts" ? (\n              <div className="panel entry-panel account-panel"><div className="panel-heading"><div className="panel-icon purple"><Wallet size={18} /></div><div><h3>Account balances</h3><p>Enter the current amount in each account. Leave unknown balances at zero.</p></div></div><div className="account-edit-list">{accountList.map((account) => <label className="account-edit-row" key={account.id}><span><strong>{account.name}</strong><small>{account.type === "cash" ? "Cash balance" : "Bank balance"}</small></span><input aria-label={account.name + " balance"} type="number" min="0" step="0.01" value={account.openingBalance} onChange={(e) => { const value = Number(e.target.value); setAccountList((current) => current.map((item) => item.id === account.id ? { ...item, openingBalance: Number.isFinite(value) ? value : 0, confidence: "confirmed" } : item)); }} /></label>)}</div><p className="account-hint">These are starting balances, not income. You can correct them any time.</p><button className="primary-button" onClick={() => setView("Overview")}>Save balances <ArrowUpRight size={15} /></button></div>\n            ) : view === "Activity" ? (
               <div className="panel entry-panel">
                 <div className="panel-heading"><div className="panel-icon mint"><Plus size={18} /></div><div><h3>Record money movement</h3><p>Income can be marked pending until the payment arrives.</p></div></div>
                 <form className="entry-form" onSubmit={(event) => {
@@ -126,7 +126,7 @@ function App() {
                   <div className="entry-toggle"><button type="button" className={entryKind === "income" ? "selected" : ""} onClick={() => { setEntryKind("income"); setEntryCategory("Trip income"); }}>Money in</button><button type="button" className={entryKind === "expense" ? "selected" : ""} onClick={() => { setEntryKind("expense"); setEntryCategory("Personal spending"); }}>Money out</button></div>
                   <label>Amount (MVR)<input inputMode="decimal" type="number" min="0.01" step="0.01" placeholder="0.00" value={entryAmount} onChange={(e) => setEntryAmount(e.target.value)} required /></label>
                   <div className="entry-two">
-                    <label>Account<select value={entryAccount} onChange={(e) => setEntryAccount(e.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
+                    <label>Account<select value={entryAccount} onChange={(e) => setEntryAccount(e.target.value)}>{accountList.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
                     <label>Date<input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} required /></label>
                   </div>
                   <label>Category<input value={entryCategory} onChange={(e) => setEntryCategory(e.target.value)} required /></label>
@@ -134,9 +134,9 @@ function App() {
                   {entryError && <p className="form-error">{entryError}</p>}
                   <button className="primary-button" type="submit"><Plus size={16} /> Save entry</button>
                 </form>
-                <div className="entry-history"><h3>Recent activity <span>{entries.length}</span></h3>{entries.length === 0 ? <p className="no-entries">No entries yet. Your records will appear here.</p> : entries.map((entry) => <div className="entry-row" key={entry.id}><div className={`entry-type ${entry.kind}`}>{entry.kind === "income" ? <ArrowDownLeft size={16} /> : <ArrowUpRight size={16} />}</div><div className="entry-description"><strong>{entry.category || (entry.kind === "income" ? "Income" : "Expense")}</strong><span>{entry.date} · {accounts.find((account) => account.id === entry.accountId)?.name ?? "Account"}{entry.status === "pending" ? " · Pending" : ""}</span></div><strong className={entry.kind === "income" ? "positive" : "negative"}>{entry.kind === "income" ? "+" : "−"}{formatMvr(entry.amount)}</strong></div>)}</div>
+                <div className="entry-history"><h3>Recent activity <span>{entries.length}</span></h3>{entries.length === 0 ? <p className="no-entries">No entries yet. Your records will appear here.</p> : entries.map((entry) => <div className="entry-row" key={entry.id}><div className={`entry-type ${entry.kind}`}>{entry.kind === "income" ? <ArrowDownLeft size={16} /> : <ArrowUpRight size={16} />}</div><div className="entry-description"><strong>{entry.category || (entry.kind === "income" ? "Income" : "Expense")}</strong><span>{entry.date} · {accountList.find((account) => account.id === entry.accountId)?.name ?? "Account"}{entry.status === "pending" ? " · Pending" : ""}</span></div><strong className={entry.kind === "income" ? "positive" : "negative"}>{entry.kind === "income" ? "+" : "−"}{formatMvr(entry.amount)}</strong></div>)}</div>
               </div>
-            ) : <div className="empty-state panel"><div className="empty-icon">{view === "Accounts" ? <Wallet /> : <CalendarDays />}</div><h3>{view === "Accounts" ? "Your accounts are ready to set up" : "Your plan is ready to shape"}</h3><p>{view === "Accounts" ? "Four account spaces are prepared. Enter each actual balance when you have it." : "Your known monthly estimates are listed separately from confirmed payments and balances."}</p><button className="primary-button" onClick={() => setView("Overview")}>Back to overview <ArrowUpRight size={15} /></button></div>}
+            ) : <div className="empty-state panel"><div className="empty-icon">{<CalendarDays />}</div><h3>{"Your plan is ready to shape"}</h3><p>{"Your known monthly estimates are listed separately from confirmed payments and balances."}</p><button className="primary-button" onClick={() => setView("Overview")}>Back to overview <ArrowUpRight size={15} /></button></div>}
           </div>
         )}
         <footer><span>Made for real life, not perfect spreadsheets.</span><span>Private workspace <span className="footer-dot">·</span> Maldives</span></footer>
